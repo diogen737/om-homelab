@@ -60,6 +60,7 @@ backup() {
 			/srv/open-gym \
 			--exclude /srv/immich/library/encoded-video \
 			--exclude /srv/immich/library/thumbs \
+			--exclude /srv/immich/cache \
 			--no-scan \
 			--json
 	)
