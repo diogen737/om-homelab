@@ -1,0 +1,65 @@
+# Misc apps: Jellyfin, ConvertX.
+# Env: env/apps.env (interpolation only).
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  jellyfin:
+    image: jellyfin/jellyfin:10.11.11@sha256:aefb67e6a7ff1debdd154a78a7bbb780fd0c873d8639210a7f6a2016ad2b35db
+    container_name: jellyfin
+    user: 1000:1000
+    group_add:
+      - 992 # host `render` gid; check with `getent group render`
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - 127.0.0.1:8096:8096/tcp
+      - 127.0.0.1:8920:8920/tcp
+      - 127.0.0.1:7359:7359/udp
+    volumes:
+      - /srv/jellyfin/config:/config
+      - /srv/jellyfin/cache:/cache
+      - /mnt/jellyfin-media:/media:ro
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
+    networks:
+      - homelab-network
+    restart: unless-stopped
+    logging: *default-logging
+
+  convertx:
+    image: ghcr.io/c4illin/convertx:v0.20.0@sha256:6259e0c1e063120b1ddbc6937372a83be58182b2c9dc82264f58e100907b3e51
+    container_name: convertx
+    restart: unless-stopped
+    # Parses untrusted files: contain it. Image may start as root and drop to PUID.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 2g
+    pids_limit: 256
+    environment:
+      # TLS terminates at NPM, so secure cookies work: no HTTP_ALLOWED.
+      ACCOUNT_REGISTRATION: ${CONVERTX_ACCOUNT_REGISTRATION}
+      JWT_SECRET: ${CONVERTX_JWT_SECRET}
+      PUID: 1000
+    volumes:
+      - /srv/convertx:/app/data
+    networks:
+      - homelab-network
+    logging: *default-logging
+
+networks:
+  homelab-network:
+    name: homelab-network
+    external: true

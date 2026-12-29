@@ -1,4 +1,5 @@
 .env*
 !.env.example*
+env/*.env
+!env/*.env.example
 homepage/config/logs/
-affine/private.key
