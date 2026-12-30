@@ -1,0 +1,81 @@
+# Ingress: reverse proxy + VPN routing peer.
+# Env: env/proxy.env (interpolation only, nothing is passed wholesale to containers).
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  netbird-client:
+    image: netbirdio/netbird:0.86.0@sha256:7f81a50e7c72d5c5503316cf1515052519defda2a291794f52d3bc2b0bac32d7
+    container_name: netbird-client
+    hostname: om-routing-peer
+    # Exception to cap_drop baseline: routing peer on host network needs these.
+    cap_add:
+      - NET_ADMIN
+      - SYS_ADMIN
+      - SYS_RESOURCE
+    security_opt:
+      - no-new-privileges:true
+    devices:
+      # Required when using userspace mode or when kernel module is not available
+      - /dev/net/tun
+    network_mode: host
+    environment:
+      NB_SETUP_KEY: ${NB_SETUP_KEY}
+    volumes:
+      - netbird-client:/var/lib/netbird
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "netbird status --check ready"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  nginx-proxy-manager:
+    image: jc21/nginx-proxy-manager:2.17.1@sha256:d2af7b6fd844a03d20a4db93d0ec78391d66a87d71682ea84865bbb2493ad7de
+    container_name: nginx-proxy-manager
+    # Admin UI (81) is intentionally not published; reached via NPM proxy host.
+    ports:
+      - 80:80
+      - 443:443
+    environment:
+      TZ: ${TZ}
+    # s6-overlay init runs as root, then nginx drops privileges.
+    # If boot fails with EPERM, add the missing cap here.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETUID
+      - SETGID
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - /srv/nginx-proxy-manager/data:/data
+      - /srv/nginx-proxy-manager/letsencrypt:/etc/letsencrypt
+    networks:
+      - homelab-network
+    restart: unless-stopped
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "/usr/bin/check-health"] # script bundled in the image
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  netbird-client:
+
+networks:
+  homelab-network:
+    name: homelab-network
+    external: true

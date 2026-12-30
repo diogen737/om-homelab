@@ -1,6 +1,12 @@
 [Unit]
 Description=Nightly Backup Job
+Wants=network-online.target
+After=docker.service network-online.target
 
 [Service]
 Type=oneshot
 ExecStart=/usr/local/sbin/restic-backup.sh
+TimeoutStartSec=6h
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectHome=read-only

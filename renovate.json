@@ -1,6 +1,31 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended"
+  "extends": ["config:recommended"],
+  "packageRules": [
+    {
+      "description": "Stateful datastores: major bumps need a manual migration",
+      "matchPackageNames": [
+        "ghcr.io/immich-app/postgres",
+        "docker.io/valkey/valkey",
+        "valkey/valkey"
+      ],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Immich server and ML must move together",
+      "matchPackageNames": ["ghcr.io/immich-app/immich-server", "ghcr.io/immich-app/immich-machine-learning"],
+      "groupName": "immich"
+    },
+    {
+      "description": "Beszel hub and agent versions must match",
+      "matchPackageNames": ["henrygd/beszel", "henrygd/beszel-agent"],
+      "groupName": "beszel"
+    },
+    {
+      "description": "openGym api and web versions must match",
+      "matchPackageNames": ["ghcr.io/duartesantos8/opengym-api", "ghcr.io/duartesantos8/opengym-web"],
+      "groupName": "opengym"
+    }
   ]
-}
+}ƒ
